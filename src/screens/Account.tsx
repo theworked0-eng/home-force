@@ -6,8 +6,8 @@ import { Profile, ruError, supabase } from '../supabase';
 import { setReminders } from '../reminders';
 import { Btn, Card, Choice, H, Screen, T } from '../ui';
 
-export default function Account({ profile, email, edit, reload }:
-  { profile: Profile; email: string; edit: () => void; reload: () => Promise<void> }) {
+export default function Account({ profile, edit, reload }:
+  { profile: Profile; edit: () => void; reload: () => Promise<void> }) {
   const [hour, setHour] = useState('off');
   const [msg, setMsg] = useState('');
   useEffect(() => { AsyncStorage.getItem('reminder').then(v => v && setHour(v)); }, []);
@@ -56,12 +56,11 @@ export default function Account({ profile, email, edit, reload }:
     <Screen>
       <H>{profile.nickname}</H>
       {profile.avatar_url && <Image source={{ uri: profile.avatar_url }} style={{ width: 96, height: 96, borderRadius: 48 }} />}
-      <Card><T>{profile.name}, {profile.age}</T><T dim>{email}</T><T dim>{profile.height_cm} см · {profile.weight_kg} кг · максимум отжиманий: {profile.max_pushups}</T></Card>
+      <Card><T>{profile.name}, {profile.age}</T><T dim>Анонимный профиль · доступ привязан к устройству</T><T dim>{profile.height_cm} см · {profile.weight_kg} кг · максимум отжиманий: {profile.max_pushups}</T></Card>
       <Btn ghost title="Сменить аватар" onPress={avatar} />
       <Btn ghost title="Изменить данные" onPress={edit} />
       <Choice label="Напоминания (пн, ср, пт)" value={hour} onChange={reminder} options={[['off', 'Выкл'], ['8', '08:00'], ['13', '13:00'], ['19', '19:00']]} />
       {!!msg && <T>{msg}</T>}
-      <Btn title="Выйти" onPress={signOut} />
       <Btn ghost title="Удалить аккаунт" onPress={remove} />
     </Screen>
   );

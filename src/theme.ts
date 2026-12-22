@@ -1,2 +1,2 @@
-export const C = { bg: '#000000', card: '#121018', line: '#2a2140', neon: '#a855f7', glow: '#d8b4fe',
-  text: '#f5f3ff', dim: '#8b85a3', ok: '#4ade80', bad: '#f87171' };
+export const C = { bg: '#fff8f1', card: '#ffffff', line: '#f3d5bd', neon: '#f97316', glow: '#c2410c',
+  text: '#2b1b12', dim: '#806b5d', ok: '#15803d', bad: '#dc2626' };

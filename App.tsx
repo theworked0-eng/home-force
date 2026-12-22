@@ -3,14 +3,11 @@ import { ActivityIndicator, BackHandler, Keyboard, Pressable, Text, View } from 
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
-import * as Linking from 'expo-linking';
 import type { Session } from '@supabase/supabase-js';
 import { configured, Profile, ruError, supabase } from './src/supabase';
 import { loadStats, Stats } from './src/data';
 import { C } from './src/theme';
 import { Btn, H, Screen, T } from './src/ui';
-import Auth from './src/screens/Auth';
-import NewPassword from './src/screens/NewPassword';
 import ProfileForm from './src/screens/ProfileForm';
 import Home from './src/screens/Home';
 import Workouts from './src/screens/Workouts';
@@ -24,28 +21,50 @@ function Main() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
   const [data, setData] = useState<{ profile: Profile | null; stats: Stats } | null>(null);
   const [error, setError] = useState('');
+  const [authError, setAuthError] = useState('');
   const [tab, setTab] = useState(0);
   const [editing, setEditing] = useState(false);
-  const [recovery, setRecovery] = useState(false);
   const userId = session?.user.id;
 
-  useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => setSession(data.session));
-    const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
-    // ссылки из писем: подтверждение почты и сброс пароля
-    const open = async (url: string | null) => {
-      if (!url) return;
-      const { queryParams, path, hostname } = Linking.parse(url);
-      const kind = path || hostname;
-      const code = queryParams?.code;
-      if (typeof code !== 'string' || !(kind?.endsWith('reset') || kind?.endsWith('confirm'))) return;
-      const { error } = await supabase.auth.exchangeCodeForSession(code);
-      if (!error && kind.endsWith('reset')) setRecovery(true);
-    };
-    Linking.getInitialURL().then(open);
-    const link = Linking.addEventListener('url', e => open(e.url));
-    return () => { sub.subscription.unsubscribe(); link.remove(); };
+  const startAnonymousSession = useCallback(async () => {
+    setAuthError('');
+    try {
+      const { data, error } = await supabase.auth.signInAnonymously();
+      if (error) throw error;
+      if (!data.session) throw new Error('Не удалось создать анонимный профиль');
+      setSession(data.session);
+    } catch (e) {
+      setSession(null);
+      setAuthError(ruError(e instanceof Error ? e.message : String(e)));
+    }
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    const initialize = async () => {
+      try {
+        const { data, error } = await supabase.auth.getSession();
+        if (error) throw error;
+        if (!active) return;
+        if (data.session) setSession(data.session);
+        else await startAnonymousSession();
+      } catch (e) {
+        if (!active) return;
+        setSession(null);
+        setAuthError(ruError(e instanceof Error ? e.message : String(e)));
+      }
+    };
+    void initialize();
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === 'SIGNED_OUT') {
+        setSession(null);
+        void startAnonymousSession();
+      } else if (s) {
+        setSession(s);
+      }
+    });
+    return () => { active = false; sub.subscription.unsubscribe(); };
+  }, [startAnonymousSession]);
 
   const reload = useCallback(async () => {
     if (!userId) return;
@@ -76,10 +95,16 @@ function Main() {
   }, []);
 
   if (session === undefined) return <ActivityIndicator style={{ flex: 1 }} color={C.neon} />;
-  if (!session) return <Auth />;
-  if (recovery) return <NewPassword done={() => setRecovery(false)} />;
+  if (!session) return (
+    <Screen>
+      <H>HOME FORCE</H>
+      <T>Не удалось создать профиль.</T>
+      {!!authError && <T>{authError}</T>}
+      <Btn title="Повторить" onPress={startAnonymousSession} />
+    </Screen>
+  );
   if (!data) return error
-    ? <Screen><H>Ошибка</H><T>{error}</T><Btn title="Повторить" onPress={reload} /><Btn ghost title="Выйти" onPress={() => supabase.auth.signOut({ scope: 'local' })} /></Screen>
+    ? <Screen><H>Ошибка</H><T>{error}</T><Btn title="Повторить" onPress={reload} /></Screen>
     : <ActivityIndicator style={{ flex: 1 }} color={C.neon} />;
   const { profile, stats } = data;
   if (!profile || editing)
@@ -93,9 +118,9 @@ function Main() {
       {tab === 1 && <Workouts profile={profile} onSaved={reload} />}
       {tab === 2 && <Progress stats={stats} />}
       {tab === 3 && <Rating />}
-      {tab === 4 && <Account profile={profile} email={session.user.email ?? ''} edit={() => setEditing(true)} reload={reload} />}
+      {tab === 4 && <Account profile={profile} edit={() => setEditing(true)} reload={reload} />}
       {!keyboard && (
-        <View style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: C.line, paddingVertical: 8 }}>
+        <View style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: C.line, paddingVertical: 8, backgroundColor: C.bg }}>
           {TABS.map(([icon, title], i) => (
             <Pressable key={title} accessibilityRole="tab" onPress={() => { setTab(i); if (i !== 1) reload(); }} style={{ flex: 1, alignItems: 'center' }}>
               <Ionicons name={icon} size={22} color={tab === i ? C.neon : C.dim} />
@@ -112,7 +137,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
         {configured ? <Main /> : (
           <Screen><H>HOME FORCE</H><T>Сервер не подключён. Заполните файл .env по инструкции в README и соберите приложение заново.</T></Screen>
         )}

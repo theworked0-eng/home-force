@@ -30,7 +30,7 @@ export function Btn({ title, onPress, ghost, disabled }: { title: string; onPres
   return (
     <Pressable accessibilityRole="button" onPress={press} disabled={busy || disabled}
       style={({ pressed }) => [s.btn, ghost && s.ghost, (pressed || disabled) && { opacity: 0.6 }]}>
-      {busy ? <ActivityIndicator color={C.text} /> : <Text style={s.btnText}>{title}</Text>}
+      {busy ? <ActivityIndicator color="#ffffff" /> : <Text style={s.btnText}>{title}</Text>}
     </Pressable>
   );
 }
@@ -64,9 +64,9 @@ const s = StyleSheet.create({
   h: { color: C.glow, fontSize: 24, fontWeight: '800', textShadowColor: C.neon, textShadowRadius: 12 },
   t: { color: C.text, fontSize: 16 },
   card: { backgroundColor: C.card, borderColor: C.line, borderWidth: 1, borderRadius: 14, padding: 14, gap: 8 },
-  btn: { backgroundColor: '#7e22ce', borderRadius: 12, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: C.neon },
+  btn: { backgroundColor: C.neon, borderRadius: 12, padding: 14, alignItems: 'center', borderWidth: 1, borderColor: C.neon },
   ghost: { backgroundColor: 'transparent' },
-  btnText: { color: C.text, fontSize: 16, fontWeight: '700' },
+  btnText: { color: '#ffffff', fontSize: 16, fontWeight: '700' },
   input: { color: C.text, backgroundColor: C.card, borderColor: C.line, borderWidth: 1, borderRadius: 10, padding: 12, fontSize: 16 },
   chip: { borderColor: C.line, borderWidth: 1, borderRadius: 20, paddingVertical: 8, paddingHorizontal: 14 },
   track: { height: 10, backgroundColor: C.line, borderRadius: 5, overflow: 'hidden' },

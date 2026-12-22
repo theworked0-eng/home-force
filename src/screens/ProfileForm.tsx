@@ -5,8 +5,9 @@ import { Btn, Choice, Field, H, Screen, T } from '../ui';
 export default function ProfileForm({ userId, profile, done, cancel }:
   { userId: string; profile: Profile | null; done: () => void; cancel?: () => void }) {
   const str = (v: unknown) => (v === undefined || v === null ? '' : String(v));
+  const nameParts = str(profile?.name).trim().split(/\s+/);
   const [f, setF] = useState({
-    nickname: str(profile?.nickname), name: str(profile?.name), age: str(profile?.age), height_cm: str(profile?.height_cm),
+    firstName: nameParts[0] ?? '', lastName: nameParts.slice(1).join(' '), age: str(profile?.age), height_cm: str(profile?.height_cm),
     weight_kg: str(profile?.weight_kg), max_pushups: str(profile?.max_pushups),
     fitness: profile?.fitness ?? ('beginner' as Profile['fitness']), goal: profile?.goal ?? ('health' as Profile['goal']),
   });
@@ -15,17 +16,25 @@ export default function ProfileForm({ userId, profile, done, cancel }:
 
   async function save() {
     const age = Number(f.age), height = Number(f.height_cm), weight = Number(f.weight_kg.replace(',', '.')), max = Number(f.max_pushups);
-    const nickname = f.nickname.trim();
-    if (!/^[A-Za-zА-Яа-яЁё0-9_]{3,20}$/.test(nickname)) return setMsg('Никнейм: 3–20 букв, цифр или _');
-    if (!f.name.trim()) return setMsg('Введите имя');
+    const firstName = f.firstName.trim(), lastName = f.lastName.trim();
+    const name = [firstName, lastName].filter(Boolean).join(' ');
+    if (!firstName || !lastName) return setMsg('Введите имя и фамилию');
+    if (name.length > 40) return setMsg('Имя и фамилия вместе должны быть не длиннее 40 символов');
     if (!Number.isInteger(age) || age < 13 || age > 100) return setMsg('Возраст: от 13 до 100');
     if (!Number.isInteger(height) || height < 100 || height > 250) return setMsg('Рост: 100–250 см');
     if (!(weight >= 25 && weight <= 300)) return setMsg('Вес: 25–300 кг');
     if (f.max_pushups === '' || !Number.isInteger(max) || max < 0 || max > 500) return setMsg('Отжимания: 0–500');
-    const free = await supabase.rpc('nickname_available', { p_nick: nickname });
-    if (free.error) return setMsg(ruError(free.error.message));
-    if (!free.data) return setMsg('Этот никнейм уже занят');
-    const row = { nickname, name: f.name.trim(), age, height_cm: height, weight_kg: weight, max_pushups: max, fitness: f.fitness, goal: f.goal };
+    const base = `${firstName}_${lastName}`.replace(/[^A-Za-zА-Яа-яЁё0-9_]/g, '_').replace(/_+/g, '_').replace(/^_+|_+$/g, '').slice(0, 20) || 'hero';
+    let nickname = '';
+    for (let suffix = 0; suffix < 1000; suffix++) {
+      const tail = suffix === 0 ? '' : `_${suffix}`;
+      const candidate = `${base.slice(0, 20 - tail.length)}${tail}`;
+      const available = await supabase.rpc('nickname_available', { p_nick: candidate });
+      if (available.error) return setMsg(ruError(available.error.message));
+      if (available.data) { nickname = candidate; break; }
+    }
+    if (!nickname) return setMsg('Не удалось подобрать свободный никнейм');
+    const row = { nickname, name, age, height_cm: height, weight_kg: weight, max_pushups: max, fitness: f.fitness, goal: f.goal };
     const { error } = profile
       ? await supabase.from('profiles').update(row).eq('id', userId)
       : await supabase.from('profiles').insert({ id: userId, ...row });
@@ -34,9 +43,10 @@ export default function ProfileForm({ userId, profile, done, cancel }:
 
   return (
     <Screen>
-      <H>{profile ? 'Мои данные' : 'Создайте героя'}</H>
-      <Field label="Никнейм (виден в рейтинге)" value={f.nickname} onChangeText={set('nickname')} autoCapitalize="none" maxLength={20} />
-      <Field label="Имя" value={f.name} onChangeText={set('name')} maxLength={40} />
+      <H>{profile ? 'Мой профиль' : 'Создайте профиль'}</H>
+      {!profile && <T dim>Профиль привязан к этому устройству. Без почты или телефона его нельзя восстановить после переустановки.</T>}
+      <Field label="Имя" value={f.firstName} onChangeText={set('firstName')} maxLength={40} autoCapitalize="words" />
+      <Field label="Фамилия" value={f.lastName} onChangeText={set('lastName')} maxLength={40} autoCapitalize="words" />
       <Field label="Возраст" value={f.age} onChangeText={set('age')} keyboardType="number-pad" />
       <Field label="Рост, см" value={f.height_cm} onChangeText={set('height_cm')} keyboardType="number-pad" />
       <Field label="Вес, кг" value={f.weight_kg} onChangeText={set('weight_kg')} keyboardType="decimal-pad" />
@@ -47,7 +57,6 @@ export default function ProfileForm({ userId, profile, done, cancel }:
       {!!msg && <T>{msg}</T>}
       <Btn title="Сохранить" onPress={save} />
       {cancel && <Btn ghost title="Отмена" onPress={cancel} />}
-      {!profile && <Btn ghost title="Выйти из аккаунта" onPress={() => supabase.auth.signOut()} />}
     </Screen>
   );
 }

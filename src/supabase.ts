@@ -13,10 +13,7 @@ export const supabase = createClient(url || 'https://not-configured.invalid', ke
 
 export function ruError(message: string): string {
   const map: [RegExp, string][] = [
-    [/invalid login credentials/i, 'Неверная почта или пароль'],
-    [/already registered/i, 'Эта почта уже зарегистрирована'],
-    [/email not confirmed/i, 'Подтвердите почту по ссылке из письма'],
-    [/password should be/i, 'Пароль слишком простой (минимум 6 символов)'],
+    [/anonymous sign-ins are disabled/i, 'Включите анонимный вход в настройках Supabase'],
     [/rate limit/i, 'Слишком много попыток. Подождите немного'],
     [/profiles_nickname_key/i, 'Этот никнейм уже занят'],
     [/profiles_nickname_check/i, 'Никнейм: 3–20 букв, цифр или _'],
