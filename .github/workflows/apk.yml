@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -23,3 +25,9 @@ jobs:
         with:
           name: home-force-apk
           path: android/app/build/outputs/apk/release/app-release.apk
+      - name: Создать Release с APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk home-force.apk
+          gh release create "v1.1.${{ github.run_number }}" home-force.apk --target "$GITHUB_SHA" --title "HOME FORCE 1.1.${{ github.run_number }}" --notes "Android APK. Скачайте home-force.apk на телефон и установите."

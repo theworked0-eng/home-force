@@ -20,7 +20,7 @@
        git push -u origin main
 
 3. Settings → Secrets and variables → Actions: добавьте `EXPO_PUBLIC_SUPABASE_URL` и `EXPO_PUBLIC_SUPABASE_ANON_KEY`.
-4. Actions → Android APK → Run workflow. Готовый APK появится в Artifacts.
+4. Actions → Android APK → Run workflow. Готовый `home-force.apk` появится в разделе Releases.
 
 APK подписан отладочным ключом: годится для установки себе и тестировщикам.
 Для Google Play нужен собственный ключ подписи и формат AAB.
