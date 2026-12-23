@@ -185,3 +185,8 @@ create policy avatar_update on storage.objects for update to authenticated
   using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy avatar_delete on storage.objects for delete to authenticated
   using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+
+-- Право на чтение (в новых проектах Supabase не выдаётся автоматически).
+-- Какие именно строки видны, по-прежнему ограничивают политики RLS выше.
+grant select on public.profiles, public.exercises, public.workouts,
+  public.workout_sets, public.quest_claims, public.achievements to authenticated;
