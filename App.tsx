@@ -6,7 +6,9 @@ import { Ionicons } from '@expo/vector-icons';
 import type { Session } from '@supabase/supabase-js';
 import { configured, Profile, ruError, supabase } from './src/supabase';
 import { loadStats, Stats } from './src/data';
-import { C } from './src/theme';
+import { C, F } from './src/theme';
+import { useFonts } from 'expo-font';
+import { RussoOne_400Regular } from '@expo-google-fonts/russo-one/400Regular';
 import { Btn, H, Screen, T } from './src/ui';
 import ProfileForm from './src/screens/ProfileForm';
 import Home from './src/screens/Home';
@@ -122,9 +124,11 @@ function Main() {
       {!keyboard && (
         <View style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: C.line, paddingVertical: 8, backgroundColor: C.bg }}>
           {TABS.map(([icon, title], i) => (
-            <Pressable key={title} accessibilityRole="tab" onPress={() => { setTab(i); if (i !== 1) reload(); }} style={{ flex: 1, alignItems: 'center' }}>
-              <Ionicons name={icon} size={22} color={tab === i ? C.neon : C.dim} />
-              <Text style={{ color: tab === i ? C.neon : C.dim, fontSize: 11 }}>{title}</Text>
+            <Pressable key={title} accessibilityRole="tab" onPress={() => { setTab(i); if (i !== 1) reload(); }} accessibilityState={{ selected: tab === i }} style={{ flex: 1, alignItems: 'center', gap: 3 }}>
+              <View style={{ paddingHorizontal: 14, paddingVertical: 4, borderRadius: 12, backgroundColor: tab === i ? C.raise : 'transparent' }}>
+                <Ionicons name={tab === i ? icon : `${icon}-outline`} size={22} color={tab === i ? C.glow : C.dim} />
+              </View>
+              <Text numberOfLines={1} style={{ color: tab === i ? C.text : C.dim, fontSize: 11 }}>{title}</Text>
             </Pressable>
           ))}
         </View>
@@ -134,10 +138,12 @@ function Main() {
 }
 
 export default function App() {
+  const [fontsLoaded, fontError] = useFonts({ [F]: RussoOne_400Regular });
+  if (!fontsLoaded && !fontError) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   return (
     <SafeAreaProvider>
       <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
-        <StatusBar style="dark" />
+        <StatusBar style="light" />
         {configured ? <Main /> : (
           <Screen><H>HOME FORCE</H><T>Сервер не подключён. Заполните файл .env по инструкции в README и соберите приложение заново.</T></Screen>
         )}

@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { View } from 'react-native';
 import { Profile, ruError, supabase } from '../supabase';
-import { Btn, Choice, Field, H, Screen, T } from '../ui';
+import { Btn, Choice, Field, H, Rank, Screen, T } from '../ui';
 
 export default function ProfileForm({ userId, profile, done, cancel }:
   { userId: string; profile: Profile | null; done: () => void; cancel?: () => void }) {
@@ -43,7 +44,8 @@ export default function ProfileForm({ userId, profile, done, cancel }:
 
   return (
     <Screen>
-      <H>{profile ? 'Мой профиль' : 'Создайте профиль'}</H>
+      {!profile && <View style={{ alignItems: 'center' }}><Rank letter="E" size={120} /></View>}
+      <H>{profile ? 'Мой профиль' : 'Создайте героя'}</H>
       {!profile && <T dim>Профиль привязан к этому устройству. Без почты или телефона его нельзя восстановить после переустановки.</T>}
       <Field label="Имя" value={f.firstName} onChangeText={set('firstName')} maxLength={40} autoCapitalize="words" />
       <Field label="Фамилия" value={f.lastName} onChangeText={set('lastName')} maxLength={40} autoCapitalize="words" />

@@ -1,2 +1,3 @@
-export const C = { bg: '#fff8f1', card: '#ffffff', line: '#f3d5bd', neon: '#f97316', glow: '#c2410c',
-  text: '#2b1b12', dim: '#806b5d', ok: '#15803d', bad: '#dc2626' };
+export const C = { bg: '#000000', card: '#0f0b18', raise: '#1a1329', line: '#2b2142', neon: '#8b3dff', glow: '#c79bff',
+  text: '#f2eeff', dim: '#9a91b5', ok: '#46e6a0', bad: '#ff6b81', gold: '#ffc857' };
+export const F = 'RussoOne_400Regular';

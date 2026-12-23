@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Alert, Image } from 'react-native';
+import { Alert, Image, Pressable, View } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import { Profile, ruError, supabase } from '../supabase';
 import { setReminders } from '../reminders';
-import { Btn, Card, Choice, H, Screen, T } from '../ui';
+import { Btn, Card, Choice, H, Rank, Row, Screen, T } from '../ui';
+import { levelOf, rankOf } from '../game';
+import { C } from '../theme';
 
 export default function Account({ profile, edit, reload }:
   { profile: Profile; edit: () => void; reload: () => Promise<void> }) {
@@ -54,14 +56,26 @@ export default function Account({ profile, edit, reload }:
 
   return (
     <Screen>
-      <H>{profile.nickname}</H>
-      {profile.avatar_url && <Image source={{ uri: profile.avatar_url }} style={{ width: 96, height: 96, borderRadius: 48 }} />}
-      <Card><T>{profile.name}, {profile.age}</T><T dim>Анонимный профиль · доступ привязан к устройству</T><T dim>{profile.height_cm} см · {profile.weight_kg} кг · максимум отжиманий: {profile.max_pushups}</T></Card>
+      <View style={{ alignItems: 'center', gap: 8 }}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Сменить аватар" onPress={avatar}>
+          {profile.avatar_url
+            ? <Image source={{ uri: profile.avatar_url }} style={{ width: 112, height: 112, borderRadius: 56, borderWidth: 2, borderColor: C.neon }} />
+            : <Rank letter={rankOf(levelOf(profile.xp)).letter} size={112} />}
+        </Pressable>
+        <H>{profile.name}</H>
+        <T dim small>{profile.nickname}</T>
+      </View>
+      <Card>
+        {[['Возраст', `${profile.age}`], ['Рост', `${profile.height_cm} см`], ['Вес', `${profile.weight_kg} кг`], ['Максимум отжиманий', `${profile.max_pushups}`]].map(([k, v], i) => (
+          <Row key={k} line={i > 0}><View style={{ flex: 1 }}><T dim>{k}</T></View><T>{v}</T></Row>
+        ))}
+      </Card>
       <Btn ghost title="Сменить аватар" onPress={avatar} />
       <Btn ghost title="Изменить данные" onPress={edit} />
       <Choice label="Напоминания (пн, ср, пт)" value={hour} onChange={reminder} options={[['off', 'Выкл'], ['8', '08:00'], ['13', '13:00'], ['19', '19:00']]} />
       {!!msg && <T>{msg}</T>}
-      <Btn ghost title="Удалить аккаунт" onPress={remove} />
+      <T dim small>Профиль привязан к этому телефону. Если удалить приложение, прогресс не восстановить.</T>
+      <Pressable accessibilityRole="button" onPress={remove} style={{ alignItems: 'center', padding: 12 }}><T color={C.bad}>Удалить аккаунт</T></Pressable>
     </Screen>
   );
 }

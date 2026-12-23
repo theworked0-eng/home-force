@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
-import { Vibration } from 'react-native';
+import { Pressable, View, Vibration } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import { Profile, ruError, supabase } from '../supabase';
 import { byId, EXERCISES, isoDay, Item, planFor } from '../game';
-import { Btn, Card, Field, H, Screen, T } from '../ui';
+import { Bar, Btn, Card, H, Screen, Stepper, Sub, T } from '../ui';
+import { C } from '../theme';
 
 // В результате хранится сумма повторов (для планки — лучшее время).
 type Log = Record<string, number[]>;
@@ -18,6 +20,7 @@ export default function Workouts({ profile, onSaved }: { profile: Profile; onSav
   const [left, setLeft] = useState(0);
   const [msg, setMsg] = useState('');
   const [ready, setReady] = useState(false);
+  const [open, setOpen] = useState<string | null>(null);
   const key = `draft:${profile.id}:${isoDay(new Date())}`;
 
   // Незавершённая тренировка не теряется при переключении вкладок и перезапуске
@@ -65,30 +68,66 @@ export default function Workouts({ profile, onSaved }: { profile: Profile; onSav
     await onSaved();
   }
 
+  const current = open ?? items.find(it => (log[it.id]?.length ?? 0) < it.sets)?.id ?? null;
+  const planned = items.reduce((a, it) => a + it.sets, 0);
+  const made = items.reduce((a, it) => a + Math.min(it.sets, log[it.id]?.length ?? 0), 0);
+
   return (
-    <Screen>
-      <H>{plan ? plan.title : 'День восстановления'}</H>
-      {!plan && <T dim>Мышцам нужен отдых. Если хочется подвигаться, добавьте лёгкое упражнение ниже.</T>}
-      {restUntil > 0 && <Card active><T>Отдых: {left} с</T><Btn ghost title="Пропустить" onPress={() => setRestUntil(0)} /></Card>}
-      {items.map(it => {
-        const e = byId(it.id), done = log[it.id] ?? [];
-        return (
-          <Card key={it.id} active={done.length >= it.sets}>
-            <T>{e.name} · {e.group}</T>
-            <T dim>План: {it.sets} × {it.reps} {e.unit}. {e.tip}</T>
-            {done.length > 0 && <T>Сделано: {done.join(', ')}</T>}
-            <Field label={e.unit === 'сек' ? 'Секунд в подходе' : 'Повторов в подходе'} keyboardType="number-pad"
-              value={inputs[it.id] ?? String(it.reps)} onChangeText={v => setInputs(x => ({ ...x, [it.id]: v }))} />
-            <Btn ghost title="Подход выполнен" onPress={() => addSet(it)} />
-            {done.length > 0 && <Btn ghost title="Убрать последний подход" onPress={() => setLog(l => ({ ...l, [it.id]: done.slice(0, -1) }))} />}
-          </Card>
-        );
-      })}
-      {!!msg && <T>{msg}</T>}
-      <Btn title="Завершить тренировку" onPress={finish} disabled={!Object.values(log).some(v => v.length)} />
-      <H>Все упражнения</H>
-      {EXERCISES.filter(e => !items.some(i => i.id === e.id)).map(e =>
-        <Btn key={e.id} ghost title={`+ ${e.group}: ${e.name}`} onPress={() => setExtra(x => [...x, e.id])} />)}
-    </Screen>
+    <View style={{ flex: 1 }}>
+      <Screen>
+        <H>{plan ? plan.title : 'Восстановление'}</H>
+        {planned > 0 && <><Bar value={made / planned} /><T dim small>Подходы: {made} из {planned}</T></>}
+        {!plan && <T dim>Мышцам нужен отдых. Если хочется подвигаться, добавьте лёгкое упражнение ниже.</T>}
+        {items.map(it => {
+          const e = byId(it.id), done = log[it.id] ?? [], full = done.length >= it.sets, shown = current === it.id;
+          return (
+            <Card key={it.id} active={shown}>
+              <Pressable accessibilityRole="button" accessibilityState={{ expanded: shown }} onPress={() => setOpen(it.id)} style={{ gap: 6 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                  <View style={{ flex: 1 }}>
+                    <T display>{e.name}</T>
+                    <T dim small>{e.group}: {it.sets} × {it.reps} {e.unit}</T>
+                  </View>
+                  {full && <Ionicons name="checkmark-circle" size={26} color={C.ok} />}
+                </View>
+                <View style={{ flexDirection: 'row', gap: 6 }}>
+                  {Array.from({ length: Math.max(it.sets, done.length) }, (_, i) => (
+                    <View key={i} style={{ flex: 1, height: 6, borderRadius: 3, backgroundColor: i < done.length ? (full ? C.ok : C.neon) : C.line }} />
+                  ))}
+                </View>
+              </Pressable>
+              {shown && <>
+                <T dim small>{e.tip}</T>
+                <Stepper label={e.unit === 'сек' ? 'секунд' : 'повторов'} step={e.unit === 'сек' ? 5 : 1}
+                  value={inputs[it.id] ?? String(it.reps)} onChange={v => setInputs(x => ({ ...x, [it.id]: v }))} />
+                <Btn title="Подход выполнен" onPress={() => { addSet(it); setOpen(null); }} />
+                {done.length > 0 && <>
+                  <T dim small>Сделано: {done.join(', ')}</T>
+                  <Btn ghost title="Убрать последний подход" onPress={() => setLog(l => ({ ...l, [it.id]: done.slice(0, -1) }))} />
+                </>}
+              </>}
+            </Card>
+          );
+        })}
+        {!!msg && <T color={C.glow}>{msg}</T>}
+        <Btn title="Завершить тренировку" onPress={finish} disabled={!Object.values(log).some(v => v.length)} />
+        <Sub>Добавить упражнение</Sub>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {EXERCISES.filter(e => !items.some(i => i.id === e.id)).map(e => (
+            <Pressable key={e.id} accessibilityRole="button" onPress={() => { setExtra(x => [...x, e.id]); setOpen(e.id); }}
+              style={{ flexDirection: 'row', gap: 6, alignItems: 'center', backgroundColor: C.raise, borderRadius: 12, padding: 12 }}>
+              <Ionicons name="add" size={18} color={C.glow} /><T small>{e.name}</T>
+            </Pressable>
+          ))}
+        </View>
+      </Screen>
+      {restUntil > 0 && (
+        <View accessibilityLiveRegion="polite" style={{ flexDirection: 'row', alignItems: 'center', gap: 16, paddingHorizontal: 20, paddingVertical: 12, backgroundColor: C.raise, borderTopWidth: 2, borderColor: C.neon }}>
+          <T display color={C.glow}>{Math.floor(left / 60)}:{String(left % 60).padStart(2, '0')}</T>
+          <View style={{ flex: 1 }}><T>Отдых</T></View>
+          <Pressable accessibilityRole="button" onPress={() => setRestUntil(0)} hitSlop={12}><T color={C.glow}>Пропустить</T></Pressable>
+        </View>
+      )}
+    </View>
   );
 }
