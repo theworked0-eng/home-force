@@ -14,6 +14,9 @@ export const supabase = createClient(url || 'https://not-configured.invalid', ke
 export function ruError(message: string): string {
   const map: [RegExp, string][] = [
     [/anonymous sign-ins are disabled/i, 'Включите анонимный вход в настройках Supabase'],
+    [/invalid login credentials/i, 'Неверная почта или пароль'],
+    [/already (been )?registered|email_exists/i, 'Эта почта уже занята'],
+    [/password should be/i, 'Пароль слишком простой'],
     [/rate limit/i, 'Слишком много попыток. Подождите немного'],
     [/profiles_nickname_key/i, 'Этот никнейм уже занят'],
     [/profiles_nickname_check/i, 'Никнейм: 3–20 букв, цифр или _'],
@@ -25,5 +28,5 @@ export function ruError(message: string): string {
 export type Profile = {
   id: string; nickname: string; name: string; age: number; height_cm: number; weight_kg: number;
   fitness: 'beginner' | 'middle' | 'advanced'; goal: 'strength' | 'muscle' | 'endurance' | 'health';
-  max_pushups: number; avatar_url: string | null; xp: number;
+  max_pushups: number; avatar_url: string | null; xp: number; load?: number;
 };

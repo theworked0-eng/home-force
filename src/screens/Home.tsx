@@ -16,6 +16,12 @@ export default function Home({ profile, stats, train }: { profile: Profile; stat
         <Rank letter={rank.letter} />
         <T display>{profile.name}</T>
         <T color={C.glow}>{rank.title}, уровень {level}</T>
+        {stats.streak > 0 && (
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <Ionicons name="flame" size={20} color={C.gold} />
+            <T color={C.gold}>Серия: {stats.streak}</T>
+          </View>
+        )}
         <Bar value={next ? (profile.xp - xpFor(level)) / (next - xpFor(level)) : 1} />
         <T dim small>{next ? `До уровня ${level + 1}: ${next - profile.xp} XP` : 'Максимальный уровень'}</T>
       </View>

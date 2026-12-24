@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Alert, Image, Pressable, View } from 'react-native';
+import { Alert, Image, Linking, Pressable, View } from 'react-native';
+import type { User } from '@supabase/supabase-js';
+import { LinkAccount } from './AccountLink';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as ImagePicker from 'expo-image-picker';
 import { Profile, ruError, supabase } from '../supabase';
@@ -8,8 +10,8 @@ import { Btn, Card, Choice, H, Rank, Row, Screen, T } from '../ui';
 import { levelOf, rankOf } from '../game';
 import { C } from '../theme';
 
-export default function Account({ profile, edit, reload }:
-  { profile: Profile; edit: () => void; reload: () => Promise<void> }) {
+export default function Account({ profile, user, edit, reload }:
+  { profile: Profile; user: User; edit: () => void; reload: () => Promise<void> }) {
   const [hour, setHour] = useState('off');
   const [msg, setMsg] = useState('');
   useEffect(() => { AsyncStorage.getItem('reminder').then(v => v && setHour(v)); }, []);
@@ -70,11 +72,15 @@ export default function Account({ profile, edit, reload }:
           <Row key={k} line={i > 0}><View style={{ flex: 1 }}><T dim>{k}</T></View><T>{v}</T></Row>
         ))}
       </Card>
+      <LinkAccount user={user} />
       <Btn ghost title="Сменить аватар" onPress={avatar} />
       <Btn ghost title="Изменить данные" onPress={edit} />
       <Choice label="Напоминания (пн, ср, пт)" value={hour} onChange={reminder} options={[['off', 'Выкл'], ['8', '08:00'], ['13', '13:00'], ['19', '19:00']]} />
       {!!msg && <T>{msg}</T>}
-      <T dim small>Профиль привязан к этому телефону. Если удалить приложение, прогресс не восстановить.</T>
+      {!user.is_anonymous && <Btn ghost title="Выйти" onPress={signOut} />}
+      <Pressable accessibilityRole="link" onPress={() => Linking.openURL('https://github.com/theworked0-eng/home-force/blob/main/docs/privacy.md')} style={{ alignItems: 'center', padding: 8 }}>
+        <T color={C.glow}>Политика конфиденциальности</T>
+      </Pressable>
       <Pressable accessibilityRole="button" onPress={remove} style={{ alignItems: 'center', padding: 12 }}><T color={C.bad}>Удалить аккаунт</T></Pressable>
     </Screen>
   );

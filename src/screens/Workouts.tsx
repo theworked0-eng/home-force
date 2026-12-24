@@ -5,6 +5,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import { Profile, ruError, supabase } from '../supabase';
 import { byId, EXERCISES, isoDay, Item, planFor } from '../game';
+import Figure from '../Figure';
+import PlankTimer from '../PlankTimer';
+import { enqueue, flush, uuid } from '../sync';
 import { Bar, Btn, Card, H, Screen, Stepper, Sub, T } from '../ui';
 import { C } from '../theme';
 
@@ -44,8 +47,8 @@ export default function Workouts({ profile, onSaved }: { profile: Profile; onSav
 
   const items: Item[] = [...(plan?.items ?? []), ...extra.filter(id => !plan?.items.some(i => i.id === id)).map(id => ({ id, sets: 1, reps: 10 }))];
 
-  function addSet(it: Item) {
-    const n = Number(inputs[it.id] ?? it.reps);
+  function addSet(it: Item, value?: number) {
+    const n = value ?? Number(inputs[it.id] ?? it.reps);
     if (!Number.isInteger(n) || n <= 0 || n > 600) return setMsg('Введите число от 1 до 600');
     setMsg('');
     setLog(l => ({ ...l, [it.id]: [...(l[it.id] ?? []), n] }));
@@ -59,12 +62,29 @@ export default function Workouts({ profile, onSaved }: { profile: Profile; onSav
       exercise, value: exercise === 'plank' ? Math.max(...v) : v.reduce((a, b) => a + b, 0),
     }));
     if (!payload.length) return setMsg('Отметьте хотя бы один подход');
-    const { data, error } = await supabase.rpc('complete_workout', { p_items: payload });
-    if (error) return setMsg(ruError(error.message));
-    setLog({}); setExtra([]); setRestUntil(0);
+    // доля выполненного плана: от неё зависит нагрузка в следующий раз
+    const planned = plan?.items ?? [];
+    const target = planned.reduce((a, i) => a + i.sets * i.reps, 0);
+    const got = planned.reduce((a, i) => a + Math.min(i.sets * i.reps, (log[i.id] ?? []).reduce((x, y) => x + y, 0)), 0);
+
+    const client = uuid();
+    await enqueue(profile.id, { client, day: isoDay(new Date()), items: payload });
+    setLog({}); setExtra([]); setRestUntil(0); setOpen(null);
     await AsyncStorage.removeItem(key);
+    const res = await flush(profile.id);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    setMsg(`Тренировка сохранена: +${data.xp} XP, задания: +${data.bonus} XP`);
+
+    let note = '';
+    if (target) {
+      const old = Number(profile.load ?? 1), share = got / target;
+      const load = Math.round(Math.max(0.6, Math.min(1.6, old + (share >= 1 ? 0.05 : share < 0.6 ? -0.1 : 0))) * 100) / 100;
+      if (load !== old) {
+        const { error } = await supabase.from('profiles').update({ load }).eq('id', profile.id);
+        if (!error) note = load > old ? ' План выполнен: в следующий раз нагрузка чуть выше.' : ' В следующий раз нагрузка будет легче.';
+      }
+    }
+    if (res.sent.includes(client)) setMsg(`Тренировка сохранена: +${res.xp} XP, задания: +${res.bonus} XP.${note}`);
+    else setMsg(res.rejected || 'Тренировка сохранена на телефоне и отправится, когда появится связь.');
     await onSaved();
   }
 
@@ -97,10 +117,12 @@ export default function Workouts({ profile, onSaved }: { profile: Profile; onSav
                 </View>
               </Pressable>
               {shown && <>
+                <Figure id={it.id} />
                 <T dim small>{e.tip}</T>
+                {it.id === 'plank' && <PlankTimer target={it.reps} onDone={sec => { addSet(it, sec); setOpen(null); }} />}
                 <Stepper label={e.unit === 'сек' ? 'секунд' : 'повторов'} step={e.unit === 'сек' ? 5 : 1}
                   value={inputs[it.id] ?? String(it.reps)} onChange={v => setInputs(x => ({ ...x, [it.id]: v }))} />
-                <Btn title="Подход выполнен" onPress={() => { addSet(it); setOpen(null); }} />
+                <Btn ghost={it.id === 'plank'} title={it.id === 'plank' ? 'Записать вручную' : 'Подход выполнен'} onPress={() => { addSet(it); setOpen(null); }} />
                 {done.length > 0 && <>
                   <T dim small>Сделано: {done.join(', ')}</T>
                   <Btn ghost title="Убрать последний подход" onPress={() => setLog(l => ({ ...l, [it.id]: done.slice(0, -1) }))} />

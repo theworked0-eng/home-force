@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 import { Profile, ruError, supabase } from '../supabase';
+import { SignIn } from './AccountLink';
 import { Btn, Choice, Field, H, Rank, Screen, T } from '../ui';
 
 export default function ProfileForm({ userId, profile, done, cancel }:
@@ -8,11 +9,12 @@ export default function ProfileForm({ userId, profile, done, cancel }:
   const str = (v: unknown) => (v === undefined || v === null ? '' : String(v));
   const nameParts = str(profile?.name).trim().split(/\s+/);
   const [f, setF] = useState({
-    firstName: nameParts[0] ?? '', lastName: nameParts.slice(1).join(' '), age: str(profile?.age), height_cm: str(profile?.height_cm),
+    nickname: str(profile?.nickname), firstName: nameParts[0] ?? '', lastName: nameParts.slice(1).join(' '), age: str(profile?.age), height_cm: str(profile?.height_cm),
     weight_kg: str(profile?.weight_kg), max_pushups: str(profile?.max_pushups),
     fitness: profile?.fitness ?? ('beginner' as Profile['fitness']), goal: profile?.goal ?? ('health' as Profile['goal']),
   });
   const [msg, setMsg] = useState('');
+  const [login, setLogin] = useState(false);
   const set = (k: keyof typeof f) => (v: string) => setF(x => ({ ...x, [k]: v }));
 
   async function save() {
@@ -25,16 +27,11 @@ export default function ProfileForm({ userId, profile, done, cancel }:
     if (!Number.isInteger(height) || height < 100 || height > 250) return setMsg('Рост: 100–250 см');
     if (!(weight >= 25 && weight <= 300)) return setMsg('Вес: 25–300 кг');
     if (f.max_pushups === '' || !Number.isInteger(max) || max < 0 || max > 500) return setMsg('Отжимания: 0–500');
-    const base = `${firstName}_${lastName}`.replace(/[^A-Za-zА-Яа-яЁё0-9_]/g, '_').replace(/_+/g, '_').replace(/^_+|_+$/g, '').slice(0, 20) || 'hero';
-    let nickname = '';
-    for (let suffix = 0; suffix < 1000; suffix++) {
-      const tail = suffix === 0 ? '' : `_${suffix}`;
-      const candidate = `${base.slice(0, 20 - tail.length)}${tail}`;
-      const available = await supabase.rpc('nickname_available', { p_nick: candidate });
-      if (available.error) return setMsg(ruError(available.error.message));
-      if (available.data) { nickname = candidate; break; }
-    }
-    if (!nickname) return setMsg('Не удалось подобрать свободный никнейм');
+    const nickname = f.nickname.trim();
+    if (!/^[A-Za-zА-Яа-яЁё0-9_]{3,20}$/.test(nickname)) return setMsg('Никнейм: 3–20 букв, цифр или _');
+    const free = await supabase.rpc('nickname_available', { p_nick: nickname });
+    if (free.error) return setMsg(ruError(free.error.message));
+    if (!free.data) return setMsg('Этот никнейм уже занят');
     const row = { nickname, name, age, height_cm: height, weight_kg: weight, max_pushups: max, fitness: f.fitness, goal: f.goal };
     const { error } = profile
       ? await supabase.from('profiles').update(row).eq('id', userId)
@@ -42,11 +39,15 @@ export default function ProfileForm({ userId, profile, done, cancel }:
     if (error) setMsg(ruError(error.message)); else done();
   }
 
+  if (login) return <Screen><H>Вход</H><SignIn cancel={() => setLogin(false)} /></Screen>;
+
   return (
     <Screen>
       {!profile && <View style={{ alignItems: 'center' }}><Rank letter="E" size={120} /></View>}
       <H>{profile ? 'Мой профиль' : 'Создайте героя'}</H>
-      {!profile && <T dim>Профиль привязан к этому устройству. Без почты или телефона его нельзя восстановить после переустановки.</T>}
+      {!profile && <T dim>Позже в разделе «Профиль» привяжите почту, чтобы не потерять прогресс.</T>}
+      {!profile && <Btn ghost title="У меня уже есть аккаунт" onPress={() => setLogin(true)} />}
+      <Field label="Никнейм (его видят в рейтинге)" value={f.nickname} onChangeText={set('nickname')} autoCapitalize="none" maxLength={20} />
       <Field label="Имя" value={f.firstName} onChangeText={set('firstName')} maxLength={40} autoCapitalize="words" />
       <Field label="Фамилия" value={f.lastName} onChangeText={set('lastName')} maxLength={40} autoCapitalize="words" />
       <Field label="Возраст" value={f.age} onChangeText={set('age')} keyboardType="number-pad" />

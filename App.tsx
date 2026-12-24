@@ -6,6 +6,9 @@ import { Ionicons } from '@expo/vector-icons';
 import type { Session } from '@supabase/supabase-js';
 import { configured, Profile, ruError, supabase } from './src/supabase';
 import { loadStats, Stats } from './src/data';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { flush } from './src/sync';
+import LevelUp from './src/LevelUp';
 import { C, F } from './src/theme';
 import { useFonts } from 'expo-font';
 import { RussoOne_400Regular } from '@expo-google-fonts/russo-one/400Regular';
@@ -51,7 +54,10 @@ function Main() {
         if (data.session) setSession(data.session);
         else await startAnonymousSession();
       } catch (e) {
+        const ref = (process.env.EXPO_PUBLIC_SUPABASE_URL ?? '').split('//')[1]?.split('.')[0];
+        const saved = await AsyncStorage.getItem(`sb-${ref}-auth-token`);
         if (!active) return;
+        if (saved) return setSession(JSON.parse(saved));
         setSession(null);
         setAuthError(ruError(e instanceof Error ? e.message : String(e)));
       }
@@ -70,12 +76,20 @@ function Main() {
 
   const reload = useCallback(async () => {
     if (!userId) return;
+    const cache = `cache:${userId}`;
     try {
+      await flush(userId);
       const [p, stats] = await Promise.all([supabase.from('profiles').select('*').eq('id', userId).maybeSingle(), loadStats(userId)]);
       if (p.error) throw new Error(p.error.message);
       setData({ profile: p.data as Profile | null, stats });
       setError('');
-    } catch (e) { setError(ruError(e instanceof Error ? e.message : String(e))); }
+      if (p.data) await AsyncStorage.setItem(cache, JSON.stringify({ profile: p.data, stats }));
+      else await AsyncStorage.removeItem(cache);
+    } catch (e) {
+      const saved = await AsyncStorage.getItem(cache);
+      if (saved) setData(JSON.parse(saved));
+      setError(ruError(e instanceof Error ? e.message : String(e)));
+    }
   }, [userId]);
 
   useEffect(() => { setData(null); setTab(0); setEditing(false); reload(); }, [reload]);
@@ -115,12 +129,13 @@ function Main() {
 
   return (
     <View style={{ flex: 1 }}>
+      <LevelUp userId={profile.id} xp={profile.xp} />
       {!!error && <Text style={{ color: C.bad, padding: 8 }}>{error}</Text>}
       {tab === 0 && <Home profile={profile} stats={stats} train={() => setTab(1)} />}
       {tab === 1 && <Workouts profile={profile} onSaved={reload} />}
       {tab === 2 && <Progress stats={stats} />}
       {tab === 3 && <Rating />}
-      {tab === 4 && <Account profile={profile} edit={() => setEditing(true)} reload={reload} />}
+      {tab === 4 && <Account profile={profile} user={session.user} edit={() => setEditing(true)} reload={reload} />}
       {!keyboard && (
         <View style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: C.line, paddingVertical: 8, backgroundColor: C.bg }}>
           {TABS.map(([icon, title], i) => (

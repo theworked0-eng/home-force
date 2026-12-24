@@ -29,7 +29,8 @@ export function planFor(p: Profile, date = new Date()): Day | null {
   const lvl = { beginner: 0, middle: 1, advanced: 2 }[p.fitness];
   const gentle = p.age < 16 || p.age > 55;
   const sets = gentle ? 2 : 2 + Math.min(lvl, 1) + (p.xp >= 3000 ? 1 : 0);
-  const r = (n: number) => Math.max(3, Math.round(n * g.reps * (gentle ? 0.8 : 1)));
+  const load = Number(p.load ?? 1); // подстраивается под то, справляется ли человек
+  const r = (n: number) => Math.max(3, Math.round(n * g.reps * load * (gentle ? 0.8 : 1)));
   const push = p.max_pushups < 5 ? 'knee_pushup' : 'pushup';
   const pushReps = r(p.max_pushups < 5 ? 6 : Math.min(p.max_pushups * 0.6, 40));
   const base = [8, 12, 16][lvl];
