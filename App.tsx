@@ -9,9 +9,10 @@ import { loadStats, Stats } from './src/data';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { flush } from './src/sync';
 import LevelUp from './src/LevelUp';
-import { C, F } from './src/theme';
+import { C, F, FB } from './src/theme';
 import { useFonts } from 'expo-font';
-import { RussoOne_400Regular } from '@expo-google-fonts/russo-one/400Regular';
+import { Manrope_500Medium } from '@expo-google-fonts/manrope/500Medium';
+import { Manrope_800ExtraBold } from '@expo-google-fonts/manrope/800ExtraBold';
 import { Btn, H, Screen, T } from './src/ui';
 import ProfileForm from './src/screens/ProfileForm';
 import Home from './src/screens/Home';
@@ -137,13 +138,11 @@ function Main() {
       {tab === 3 && <Rating />}
       {tab === 4 && <Account profile={profile} user={session.user} edit={() => setEditing(true)} reload={reload} />}
       {!keyboard && (
-        <View style={{ flexDirection: 'row', borderTopWidth: 1, borderColor: C.line, paddingVertical: 8, backgroundColor: C.bg }}>
+        <View style={{ flexDirection: 'row', paddingTop: 10, paddingBottom: 8 }}>
           {TABS.map(([icon, title], i) => (
-            <Pressable key={title} accessibilityRole="tab" onPress={() => { setTab(i); if (i !== 1) reload(); }} accessibilityState={{ selected: tab === i }} style={{ flex: 1, alignItems: 'center', gap: 3 }}>
-              <View style={{ paddingHorizontal: 14, paddingVertical: 4, borderRadius: 12, backgroundColor: tab === i ? C.raise : 'transparent' }}>
-                <Ionicons name={tab === i ? icon : `${icon}-outline`} size={22} color={tab === i ? C.glow : C.dim} />
-              </View>
-              <Text numberOfLines={1} style={{ color: tab === i ? C.text : C.dim, fontSize: 11 }}>{title}</Text>
+            <Pressable key={title} accessibilityRole="tab" accessibilityState={{ selected: tab === i }} onPress={() => { setTab(i); if (i !== 1) reload(); }} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
+              <Ionicons name={tab === i ? icon : `${icon}-outline`} size={23} color={tab === i ? C.glow : C.dim} />
+              <Text numberOfLines={1} style={{ color: tab === i ? C.text : C.dim, fontSize: 11, fontFamily: FB }}>{title}</Text>
             </Pressable>
           ))}
         </View>
@@ -153,7 +152,7 @@ function Main() {
 }
 
 export default function App() {
-  const [fontsLoaded, fontError] = useFonts({ [F]: RussoOne_400Regular });
+  const [fontsLoaded, fontError] = useFonts({ [F]: Manrope_800ExtraBold, [FB]: Manrope_500Medium });
   if (!fontsLoaded && !fontError) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   return (
     <SafeAreaProvider>

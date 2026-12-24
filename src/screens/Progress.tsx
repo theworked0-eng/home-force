@@ -42,7 +42,7 @@ export default function Progress({ stats }: { stats: Stats }) {
         {Object.entries(ACHIEVEMENTS).map(([code, [title, text]]) => {
           const got = stats.achievements.includes(code);
           return (
-            <View key={code} style={{ width: '48%', backgroundColor: C.card, borderWidth: 1, borderColor: got ? C.gold : C.line, borderRadius: 18, padding: 14, gap: 6 }}>
+            <View key={code} style={{ width: '48%', backgroundColor: C.card, borderRadius: 20, padding: 14, gap: 6 }}>
               <Ionicons name={got ? 'trophy' : 'lock-closed'} size={24} color={got ? C.gold : C.dim} />
               <T dim={!got}>{title}</T><T dim small>{text}</T>
             </View>

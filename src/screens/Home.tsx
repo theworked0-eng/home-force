@@ -3,7 +3,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { Profile } from '../supabase';
 import { Stats } from '../data';
 import { byId, levelOf, planFor, QUESTS, rankOf, xpFor } from '../game';
-import { Bar, Btn, Card, Rank, Row, Screen, Sub, T } from '../ui';
+import { Btn, Card, H, Rank, Row, Screen, Sub, T } from '../ui';
 import { C } from '../theme';
 
 export default function Home({ profile, stats, train }: { profile: Profile; stats: Stats; train: () => void }) {
@@ -12,21 +12,23 @@ export default function Home({ profile, stats, train }: { profile: Profile; stat
   const done = QUESTS.filter(q => stats.quests.includes(q.id)).length;
   return (
     <Screen>
-      <View style={{ alignItems: 'center', gap: 8 }}>
-        <Rank letter={rank.letter} />
-        <T display>{profile.name}</T>
-        <T color={C.glow}>{rank.title}, уровень {level}</T>
+      <View>
+        <T dim>Привет,</T>
+        <H>{profile.name.split(' ')[0]}</H>
+      </View>
+      <View style={{ alignItems: 'center', gap: 6, paddingVertical: 8 }}>
+        <Rank letter={rank.letter} size={188} progress={next ? (profile.xp - xpFor(level)) / (next - xpFor(level)) : 1} />
+        <T display>{rank.title}, уровень {level}</T>
+        <T dim small>{next ? `До уровня ${level + 1}: ${next - profile.xp} XP` : 'Максимальный уровень'}</T>
         {stats.streak > 0 && (
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
-            <Ionicons name="flame" size={20} color={C.gold} />
+            <Ionicons name="flame" size={18} color={C.gold} />
             <T color={C.gold}>Серия: {stats.streak}</T>
           </View>
         )}
-        <Bar value={next ? (profile.xp - xpFor(level)) / (next - xpFor(level)) : 1} />
-        <T dim small>{next ? `До уровня ${level + 1}: ${next - profile.xp} XP` : 'Максимальный уровень'}</T>
       </View>
       <Sub>Тренировка на сегодня</Sub>
-      <Card active={!!plan}>
+      <Card>
         {plan ? <>
           <T display>{plan.title}</T>
           <View>

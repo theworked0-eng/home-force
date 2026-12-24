@@ -42,8 +42,8 @@ export default function Rating() {
       {rows?.map(r => {
         const level = levelOf(r.xp);
         return (
-          <View key={r.nickname} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, borderWidth: 1,
-            borderColor: r.is_me ? C.neon : C.line, backgroundColor: r.is_me ? C.raise : C.card }}>
+          <View key={r.nickname} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderRadius: 16, 
+            backgroundColor: r.is_me ? C.card : 'transparent' }}>
             <View style={{ width: 34, alignItems: 'center' }}><T display color={r.place === 1 ? C.gold : r.place < 4 ? C.glow : C.dim}>{r.place}</T></View>
             {r.avatar_url ? <Image source={{ uri: r.avatar_url }} style={{ width: 44, height: 44, borderRadius: 22 }} /> : <Rank letter={rankOf(level).letter} size={44} />}
             <View style={{ flex: 1 }}>
