@@ -138,10 +138,11 @@ function Main() {
       {tab === 3 && <Rating />}
       {tab === 4 && <Account profile={profile} user={session.user} edit={() => setEditing(true)} reload={reload} />}
       {!keyboard && (
-        <View style={{ flexDirection: 'row', paddingTop: 10, paddingBottom: 8 }}>
+        <View style={{ flexDirection: 'row', paddingBottom: 8, backgroundColor: C.card, borderTopWidth: 1, borderColor: C.line }}>
           {TABS.map(([icon, title], i) => (
             <Pressable key={title} accessibilityRole="tab" accessibilityState={{ selected: tab === i }} onPress={() => { setTab(i); if (i !== 1) reload(); }} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
-              <Ionicons name={tab === i ? icon : `${icon}-outline`} size={23} color={tab === i ? C.glow : C.dim} />
+              <View style={{ width: 32, height: 2, marginBottom: 6, backgroundColor: tab === i ? C.neon : 'transparent' }} />
+              <Ionicons name={tab === i ? icon : `${icon}-outline`} size={23} color={tab === i ? C.text : C.dim} />
               <Text numberOfLines={1} style={{ color: tab === i ? C.text : C.dim, fontSize: 11, fontFamily: FB }}>{title}</Text>
             </Pressable>
           ))}
@@ -157,7 +158,7 @@ export default function App() {
   return (
     <SafeAreaProvider>
       <SafeAreaView style={{ flex: 1, backgroundColor: C.bg }}>
-        <StatusBar style="light" />
+        <StatusBar style="dark" />
         {configured ? <Main /> : (
           <Screen><H>HOME FORCE</H><T>Сервер не подключён. Заполните файл .env по инструкции в README и соберите приложение заново.</T></Screen>
         )}

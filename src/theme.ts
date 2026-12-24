@@ -1,5 +1,5 @@
-// Вся палитра приложения — только здесь.
-export const C = { bg: '#0b0b0f', card: '#15151c', raise: '#1f1f29', line: '#2a2a36', neon: '#7c5cff', glow: '#a996ff',
-  text: '#f5f5f7', dim: '#8e8e9c', ok: '#4cd9a0', bad: '#ff6b76', gold: '#f2c14e' };
+// Вся палитра приложения — только здесь. Светлый монохром по референсу.
+export const C = { bg: '#f4f5f7', card: '#ffffff', raise: '#eceef1', line: '#e2e4e9', neon: '#16181d', glow: '#4b515c',
+  text: '#16181d', dim: '#6c727d', ok: '#16181d', bad: '#16181d', gold: '#16181d', on: '#ffffff' };
 export const F = 'Manrope_800ExtraBold';
 export const FB = 'Manrope_500Medium';

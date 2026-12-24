@@ -88,9 +88,9 @@ export default function Figure({ id }: { id: string }) {
     </>;
   }
   return (
-    <View accessibilityLabel="Схема выполнения упражнения" style={{ backgroundColor: C.bg, borderRadius: 14 }}>
+    <View accessibilityLabel="Схема выполнения упражнения" style={{ backgroundColor: C.raise, borderRadius: 14 }}>
       <Svg width="100%" height={140} viewBox="0 -4 120 82">
-        <Line x1={6} y1={74} x2={114} y2={74} stroke={C.line} strokeWidth={2} />
+        <Line x1={6} y1={74} x2={114} y2={74} stroke={C.dim} strokeWidth={1} />
         {body}
       </Svg>
     </View>

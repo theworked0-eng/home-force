@@ -10,7 +10,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#000000",
+        "backgroundColor": "#f4f5f7",
         "foregroundImage": "./assets/android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false,
@@ -33,6 +33,6 @@
       ]
     ],
     "scheme": "homeforce",
-    "backgroundColor": "#000000"
+    "backgroundColor": "#f4f5f7"
   }
 }

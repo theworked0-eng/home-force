@@ -93,7 +93,7 @@ export default function ProfileForm({ userId, profile, done, cancel }:
     <Choice label="Цель" value={f.goal} onChange={set('goal')} options={[['strength', 'Сила'], ['muscle', 'Мышцы'], ['endurance', 'Выносливость'], ['health', 'Здоровье']]} />
     <T dim small>При боли, головокружении или сильной одышке остановитесь. Если есть травмы или хронические болезни, сначала спросите врача.</T>
   </>;
-  const error = !!msg && <T color={C.bad}>{msg}</T>;
+  const error = !!msg && <T display>! {msg}</T>;
 
   if (login) return <Screen><H>С возвращением</H><SignIn cancel={() => setLogin(false)} /></Screen>;
 

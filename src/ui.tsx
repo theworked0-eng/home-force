@@ -30,7 +30,7 @@ export function Btn({ title, onPress, ghost, disabled }: { title: string; onPres
   return (
     <Pressable accessibilityRole="button" onPress={press} disabled={busy || disabled}
       style={({ pressed }) => [s.btn, ghost && s.ghost, disabled && s.off, pressed && { transform: [{ scale: 0.98 }], opacity: 0.85 }]}>
-      {busy ? <ActivityIndicator color={C.text} /> : <Text style={[s.btnText, disabled && { color: C.dim }, ghost && { color: C.glow }]}>{title}</Text>}
+      {busy ? <ActivityIndicator color={ghost ? C.text : C.on} /> : <Text style={[s.btnText, disabled && { color: C.dim }, ghost && { color: C.glow }]}>{title}</Text>}
     </Pressable>
   );
 }
@@ -65,8 +65,8 @@ export function Choice<V extends string>({ label, value, options, onChange }:
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
         {options.map(([v, title]) => (
           <Pressable key={v} accessibilityRole="button" accessibilityState={{ selected: v === value }} onPress={() => onChange(v)}
-            style={[s.chip, v === value && { borderColor: C.neon, backgroundColor: C.raise }]}>
-            <Text style={s.t}>{title}</Text>
+            style={[s.chip, v === value && { borderColor: C.neon, backgroundColor: C.neon }]}>
+            <Text style={[s.t, v === value && { color: C.on }]}>{title}</Text>
           </Pressable>
         ))}
       </View>
@@ -85,10 +85,10 @@ export const Bar = ({ value }: { value: number }) => {
 // Кольцо опыта с буквой ранга — главный знак приложения
 export function Rank({ letter, size = 150, progress = 1 }: { letter: string; size?: number; progress?: number }) {
   const len = 2 * Math.PI * 45, part = Math.max(0, Math.min(1, progress));
-  const color = letter === 'S' ? C.gold : C.neon;
+  const color = C.neon;
   return (
     <Svg width={size} height={size} viewBox="0 0 100 100" accessibilityLabel={`Ранг ${letter}`}>
-      <Circle cx={50} cy={50} r={45} fill="none" stroke={C.raise} strokeWidth={5} />
+      <Circle cx={50} cy={50} r={45} fill="none" stroke={C.line} strokeWidth={5} />
       {part > 0 && <Circle cx={50} cy={50} r={45} fill="none" stroke={color} strokeWidth={5} strokeLinecap="round"
         strokeDasharray={`${len * part} ${len}`} transform="rotate(-90 50 50)" />}
       <SvgText x="50" y="64" textAnchor="middle" fontSize="40" fontFamily={F} fill={C.text}>{letter}</SvgText>
@@ -101,16 +101,16 @@ const s = StyleSheet.create({
   h: { color: C.text, fontSize: 30, fontFamily: F, letterSpacing: -0.5 },
   sub: { color: C.text, fontSize: 18, fontFamily: F, marginTop: 16 },
   t: { color: C.text, fontSize: 16, lineHeight: 23, fontFamily: FB },
-  card: { backgroundColor: C.card, borderColor: C.card, borderWidth: 1, borderRadius: 20, padding: 18, gap: 12 },
+  card: { backgroundColor: C.card, borderColor: C.line, borderWidth: 1, borderRadius: 16, padding: 18, gap: 12, elevation: 2, shadowColor: C.neon, shadowOpacity: 0.06, shadowRadius: 12, shadowOffset: { width: 0, height: 4 } },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 10 },
   btn: { backgroundColor: C.neon, borderRadius: 28, minHeight: 56, paddingHorizontal: 20, justifyContent: 'center', alignItems: 'center' },
   ghost: { backgroundColor: 'transparent', minHeight: 48 },
   off: { backgroundColor: C.raise },
-  btnText: { color: C.text, fontSize: 16, fontFamily: F },
-  input: { color: C.text, backgroundColor: C.raise, borderColor: C.raise, borderWidth: 1.5, borderRadius: 16, paddingHorizontal: 16, height: 56, fontSize: 17, fontFamily: FB },
+  btnText: { color: C.on, fontSize: 16, fontFamily: F },
+  input: { color: C.text, backgroundColor: C.card, borderColor: C.line, borderWidth: 1.5, borderRadius: 16, paddingHorizontal: 16, height: 56, fontSize: 17, fontFamily: FB },
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   step: { width: 56, height: 56, borderRadius: 28, backgroundColor: C.raise, alignItems: 'center', justifyContent: 'center' },
   big: { color: C.text, fontFamily: F, fontSize: 40, textAlign: 'center', padding: 0, minWidth: 100 },
-  chip: { backgroundColor: C.card, borderColor: C.card, borderWidth: 1.5, borderRadius: 24, paddingVertical: 11, paddingHorizontal: 18 },
-  seg: { flex: 1, height: 4, borderRadius: 2, backgroundColor: C.raise },
+  chip: { backgroundColor: C.card, borderColor: C.line, borderWidth: 1.5, borderRadius: 24, paddingVertical: 11, paddingHorizontal: 18 },
+  seg: { flex: 1, height: 4, borderRadius: 2, backgroundColor: C.line },
 });
