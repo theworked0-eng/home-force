@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, BackHandler, Keyboard, Pressable, Text, View } from 'react-native';
+import { BackHandler, Keyboard, Pressable, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -8,6 +8,11 @@ import { configured, Profile, ruError, supabase } from './src/supabase';
 import { loadStats, Stats } from './src/data';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { flush } from './src/sync';
+import { Loader } from './src/Logo';
+import * as SplashScreen from 'expo-splash-screen';
+
+// системная заставка держится, пока не загрузятся шрифты
+SplashScreen.preventAutoHideAsync().catch(() => {});
 import LevelUp from './src/LevelUp';
 import { C, F, FB } from './src/theme';
 import { useFonts } from 'expo-font';
@@ -31,6 +36,9 @@ function Main() {
   const [tab, setTab] = useState(0);
   const [editing, setEditing] = useState(false);
   const userId = session?.user.id;
+  // логотип показывается не меньше полутора секунд, чтобы экран не мигал
+  const [intro, setIntro] = useState(true);
+  useEffect(() => { const t = setTimeout(() => setIntro(false), 1500); return () => clearTimeout(t); }, []);
 
   const startAnonymousSession = useCallback(async () => {
     setAuthError('');
@@ -111,7 +119,7 @@ function Main() {
     return () => { a.remove(); b.remove(); };
   }, []);
 
-  if (session === undefined) return <ActivityIndicator style={{ flex: 1 }} color={C.neon} />;
+  if (session === undefined || intro) return <Loader />;
   if (!session) return (
     <Screen>
       <H>HOME FORCE</H>
@@ -122,7 +130,7 @@ function Main() {
   );
   if (!data) return error
     ? <Screen><H>Ошибка</H><T>{error}</T><Btn title="Повторить" onPress={reload} /></Screen>
-    : <ActivityIndicator style={{ flex: 1 }} color={C.neon} />;
+    : <Loader />;
   const { profile, stats } = data;
   if (!profile || editing)
     return <ProfileForm userId={session.user.id} profile={profile} cancel={profile ? () => setEditing(false) : undefined}
@@ -154,6 +162,7 @@ function Main() {
 
 export default function App() {
   const [fontsLoaded, fontError] = useFonts({ [F]: Manrope_800ExtraBold, [FB]: Manrope_500Medium });
+  useEffect(() => { if (fontsLoaded || fontError) SplashScreen.hideAsync().catch(() => {}); }, [fontsLoaded, fontError]);
   if (!fontsLoaded && !fontError) return <View style={{ flex: 1, backgroundColor: C.bg }} />;
   return (
     <SafeAreaProvider>

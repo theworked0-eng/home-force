@@ -6,7 +6,7 @@ import Svg, { Circle, Text as SvgText } from 'react-native-svg';
 import { C, F, FB } from './theme';
 
 export const Screen = ({ children }: { children: ReactNode }) => (
-  <ScrollView style={{ flex: 1 }} contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+  <ScrollView style={{ flex: 1 }} contentContainerStyle={s.screen} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>{children}</ScrollView>
 );
 export const H = ({ children }: { children: ReactNode }) => <Text style={s.h}>{children}</Text>;
 export const Sub = ({ children }: { children: ReactNode }) => <Text style={s.sub}>{children}</Text>;
