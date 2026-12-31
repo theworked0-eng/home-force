@@ -24,9 +24,10 @@ import Home from './src/screens/Home';
 import Workouts from './src/screens/Workouts';
 import Progress from './src/screens/Progress';
 import Rating from './src/screens/Rating';
+import Chat from './src/screens/Chat';
 import Account from './src/screens/Account';
 
-const TABS = [['home', 'Главная'], ['barbell', 'Тренировки'], ['stats-chart', 'Прогресс'], ['trophy', 'Рейтинг'], ['person', 'Профиль']] as const;
+const TABS = [['home', 'Главная'], ['barbell', 'Тренировки'], ['stats-chart', 'Прогресс'], ['chatbubble', 'Чат'], ['trophy', 'Рейтинг'], ['person', 'Профиль']] as const;
 
 function Main() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
@@ -143,15 +144,16 @@ function Main() {
       {tab === 0 && <Home profile={profile} stats={stats} train={() => setTab(1)} />}
       {tab === 1 && <Workouts profile={profile} onSaved={reload} />}
       {tab === 2 && <Progress stats={stats} />}
-      {tab === 3 && <Rating />}
-      {tab === 4 && <Account profile={profile} user={session.user} edit={() => setEditing(true)} reload={reload} />}
+      {tab === 3 && <Chat userId={profile.id} />}
+      {tab === 4 && <Rating />}
+      {tab === 5 && <Account profile={profile} user={session.user} edit={() => setEditing(true)} reload={reload} />}
       {!keyboard && (
         <View style={{ flexDirection: 'row', paddingBottom: 8, backgroundColor: C.card, borderTopWidth: 1, borderColor: C.line }}>
           {TABS.map(([icon, title], i) => (
             <Pressable key={title} accessibilityRole="tab" accessibilityState={{ selected: tab === i }} onPress={() => { setTab(i); if (i !== 1) reload(); }} style={{ flex: 1, alignItems: 'center', gap: 4 }}>
               <View style={{ width: 32, height: 2, marginBottom: 6, backgroundColor: tab === i ? C.neon : 'transparent' }} />
               <Ionicons name={tab === i ? icon : `${icon}-outline`} size={23} color={tab === i ? C.text : C.dim} />
-              <Text numberOfLines={1} style={{ color: tab === i ? C.text : C.dim, fontSize: 11, fontFamily: FB }}>{title}</Text>
+              <Text numberOfLines={1} style={{ color: tab === i ? C.text : C.dim, fontSize: 10, fontFamily: FB }}>{title}</Text>
             </Pressable>
           ))}
         </View>

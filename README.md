@@ -4,7 +4,7 @@
 
 ## 1. Сервер (Supabase)
 1. Создайте проект на https://supabase.com.
-2. SQL Editor → вставьте весь `supabase/schema.sql` → Run, затем так же `supabase/update2.sql`.
+2. SQL Editor → вставьте весь `supabase/schema.sql` → Run, затем так же `supabase/update2.sql` и `supabase/update3.sql`.
 3. Включите анонимный вход в Supabase (Authentication → Sign In / Providers → Anonymous Sign-Ins).
 4. Project Settings → API: скопируйте Project URL и ключ `anon` / publishable.
    Ключ `service_role` / secret в приложение и на GitHub не добавляйте.
